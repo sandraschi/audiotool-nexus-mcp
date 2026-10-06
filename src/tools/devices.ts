@@ -1,5 +1,5 @@
 /**
- * Device tools — create and inspect audio devices in a Nexus project.
+ * Device tools - create and inspect audio devices in a Nexus project.
  *
  * Supported device types from SDK docs:
  *   Instruments: heisenberg, pulverisateur, bassline, tonematrix
@@ -95,7 +95,7 @@ export function registerDeviceTools(bridge: NexusBridge): McpTool[] {
           params_applied: extraParams,
           note:
             bridge.getMode() === "offline"
-              ? "Created in offline mode — not synced to Audiotool."
+              ? "Created in offline mode - not synced to Audiotool."
               : "Created and synced to Audiotool project.",
         };
       },
@@ -171,7 +171,7 @@ export function registerDeviceTools(bridge: NexusBridge): McpTool[] {
           value,
           note:
             bridge.getMode() === "offline"
-              ? "Parameter updated in offline mode — not synced."
+              ? "Parameter updated in offline mode - not synced."
               : "Parameter updated and synced to Audiotool.",
         };
       },

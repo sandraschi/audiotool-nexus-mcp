@@ -1,5 +1,5 @@
 /**
- * NexusBridge — wraps @audiotool/nexus SDK for headless Node.js use.
+ * NexusBridge - wraps @audiotool/nexus SDK for headless Node.js use.
  *
  * Auth reality (v0.0.12):
  *   - The SDK's getLoginStatus() / login() flow is browser-only (OAuth popup/redirect).
@@ -33,7 +33,7 @@ export interface NexusEntity {
   fields: Record<string, unknown>;
 }
 
-// The synced document type from the SDK — typed loosely because the SDK
+// The synced document type from the SDK - typed loosely because the SDK
 // is v0.0.x and the type surface may change
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AudiotoolDocument = any;

@@ -20,14 +20,14 @@ The NEXUS SDK provides programmatic access to Audiotool projects. It synchronize
 
 ## 3. Project URLs
 
-Nexus attaches to specific project instances via their URL. 
+Nexus attaches to specific project instances via their URL.
 - **Format**: `https://beta.audiotool.com/studio?project=<id>`
-- **Live Sync**: When you connect to a project URL, your changes are reflected instantly in any browser tab that has that project open.
+- **Live Sync**: Only the Node sidecar with a PAT syncs live with the cloud (changes appear instantly in open browser tabs). The Python backend serves an **offline mirror**: connecting opens a local document, and responses always say so.
 
 ## 4. Connection Modes
 
 ### Online Session
-Requires a **Personal Access Token (PAT)**. This mode allows the MCP server to sync with the Audiotool cloud and participate in live, multiplayer-enabled projects.
+Requires a **Personal Access Token (PAT)** and the **Node sidecar**. This mode syncs with the Audiotool cloud and participates in live, multiplayer-enabled projects. The Python backend reports `has_token: true` in this case but still serves its offline mirror - it never pretends an offline edit was synced.
 
 ### Offline Session
 If a PAT is missing or authentication fails, the bridge falls back to a local SDK document.

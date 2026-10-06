@@ -1,5 +1,5 @@
 /**
- * Cable tools — create audio routing between device sockets.
+ * Cable tools - create audio routing between device sockets.
  *
  * Audiotool uses desktopAudioCable entities to connect device outputs
  * to device inputs. The socket references (fromSocket, toSocket) come
@@ -69,7 +69,7 @@ export function registerCableTools(bridge: NexusBridge): McpTool[] {
           to_socket: toSocket,
           note:
             bridge.getMode() === "offline"
-              ? "Cable created in offline mode — not synced to Audiotool."
+              ? "Cable created in offline mode - not synced to Audiotool."
               : "Cable created and synced to Audiotool project.",
         };
       },

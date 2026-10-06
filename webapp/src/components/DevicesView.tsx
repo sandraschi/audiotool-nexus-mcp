@@ -9,7 +9,7 @@ const ALL_TYPES = [...INSTRUMENTS, ...EFFECTS] as const;
 type DeviceType = (typeof ALL_TYPES)[number];
 
 export function DevicesView() {
-  const { doc, mode, addLog, entities } = useNexusStore();
+  const { mode, entities, createDevice } = useNexusStore();
 
   const [deviceType, setDeviceType] = useState<DeviceType>("heisenberg");
   const [displayName, setDisplayName] = useState("");
@@ -23,31 +23,22 @@ export function DevicesView() {
   }, [entities]);
 
   async function handleCreate() {
-    if (!doc && mode === "online") {
-      setMsg("No active document. Reconnect.");
+    if (mode === "disconnected") {
+      setMsg("Not connected. Connect to a project first.");
       setStatus("error");
       return;
     }
     setStatus("creating");
     setMsg("");
-    const name = displayName.trim() || `${deviceType}-${Date.now().toString(36)}`;
-    try {
-      await doc.modify((t: any) => {
-        t.create(deviceType, {
-          displayName: name,
-          positionX: posX,
-          positionY: posY,
-        });
-      });
+    const name = displayName.trim() || `${deviceType}-1`;
+    const createdId = await createDevice(deviceType, name, posX, posY);
+    if (createdId) {
       setMsg(`Created ${deviceType} "${name}"`);
-      addLog("info", `Created device: ${deviceType} "${name}"`);
       setStatus("ok");
       setDisplayName("");
       setTimeout(() => setStatus("idle"), 3000);
-    } catch (err) {
-      const m = err instanceof Error ? err.message : String(err);
-      setMsg(m);
-      addLog("error", `Create device failed: ${m}`);
+    } else {
+      setMsg("Create failed - backend unreachable or rejected the type.");
       setStatus("error");
     }
   }
@@ -218,7 +209,7 @@ export function DevicesView() {
 }
 
 function DeviceCard({ device }: { device: any }) {
-  const { doc, addLog } = useNexusStore();
+  const { updateDeviceParam } = useNexusStore();
   const [isEditing, setIsEditing] = useState(false);
 
   // Example parameters based on common Audiotool devices
@@ -233,18 +224,7 @@ function DeviceCard({ device }: { device: any }) {
   }, [device]);
 
   async function updateParam(name: string, value: any) {
-    if (!doc) return;
-    try {
-      await doc.modify((t: any) => {
-        const entity = t.getEntity(device.id);
-        if (entity?.fields[name]) {
-          entity.fields[name].value = value;
-        }
-      });
-      addLog("info", `Updated ${device.type} parameter: ${name} = ${value}`);
-    } catch (err) {
-      addLog("error", `Failed to update param ${name}: ${err}`);
-    }
+    await updateDeviceParam(device.id, name, value);
   }
 
   return (

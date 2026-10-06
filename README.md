@@ -9,7 +9,7 @@
 </p>
 
 
-> 📖 **[Installation Guide](INSTALL.md)** — quick start, manual setup, and troubleshooting
+> 📖 **[Installation Guide](INSTALL.md)** - quick start, manual setup, and troubleshooting
 
 ![Audiotool Nexus Logo](file:///C:/Users/sandr/.gemini/antigravity/brain/97a950ab-822d-4106-b124-640a786adf30/nexus_logo_premium_1776123216232.png)
 
@@ -33,14 +33,19 @@ If you don't have `just` installed:
 
 ## 📈 Dashboard Overview
 
-The **Industrial Dashboard** provides real-time monitoring of project entities, device states, and connection health. It is designed for high-fidelity agentic orchestration.
+The **Industrial Dashboard** talks to the Python backend (`/api/*`) - every view renders live backend state, not canned demos. It is designed for high-fidelity agentic orchestration.
 
-- **Mixer View**: Real-time signal monitoring and channel strip oversight.
-- **Sampler View**: Waveform visualization and parameter tracking.
-- **Mastering View**: Spectral analysis and loudness monitoring.
+- **Project View**: Live entity inspector with type filter and refresh.
+- **Devices View**: Device CRUD with working parameter sliders.
+- **Mixer View**: Channel overview driven by live backend entities (illustrative metering).
+- **Sampler View**: Backend device browser with working parameter edits.
+- **Mastering View**: Live entity distribution, device counts, and effect bypass rack.
+- **Cables View**: Cable patching between live device IDs.
+- **Timeline View**: Track/region creation rides the MCP timeline tools (not bridged to `/api` yet).
+- **Chat (AI Commander)**: Local LLM (Ollama/LMStudio) with live project context injected into the system prompt.
 
 > [!NOTE]
-> The dashboard UI features decorative, "atmospheric" metering. For scientific audio measurement, always refer to the official Audiotool studio UI.
+> Mixer/sampler visuals are illustrative ambience, not audio analysis. For scientific audio measurement, always refer to the official Audiotool studio UI.
 
 ---
 
@@ -57,15 +62,16 @@ The **Industrial Dashboard** provides real-time monitoring of project entities, 
 
 ## 🚀 Quick Start (Production)
 
-1.  **Deploy**: `npm install && npm run build`
-2.  **Configure**: Set `AUDIOTOOL_PAT` in your `.env` or MCP environment.
-3.  **Launch**: Port **10900** for the dashboard, **stdio** for the MCP server.
+1.  **Backend**: `uv sync --extra dev` (Python 3.12+, FastMCP + FastAPI on port **11172**)
+2.  **Webapp**: `cd webapp && npm install` (Vite dashboard on port **11224**)
+3.  **Configure**: Set `AUDIOTOOL_PAT` in your `.env` for online Node-sidecar use.
+4.  **Launch**: Double-click `mcp-central-docs/starts/audiotool-nexus-start.bat`, or `just serve`.
 
 ---
 
 ## 🛡️ Industrial Quality Stack
 
 This project adheres to **SOTA 14.1** industrial standards:
-- **Linting & Formatting**: [Biome](https://biomejs.dev/) (Rust-native, sub-millisecond execution).
-- **Core Testing**: [Vitest](https://vitest.dev/) with comprehensive SDK mocking.
+- **Linting & Formatting**: [Biome](https://biomejs.dev/) (webapp) + [Ruff](https://astral.sh/ruff/) (Python).
+- **Core Testing**: [Vitest](https://vitest.dev/) for the webapp, [pytest](https://pytest.org/) for the Python backend.
 - **Task Orchestration**: [Justfile](./justfile) recipes for all fleet operations.

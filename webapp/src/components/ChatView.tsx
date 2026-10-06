@@ -26,7 +26,7 @@ const STORAGE_KEY = "audiotool-nexus-chat-history";
 const PERSONALITY_KEY = "audiotool-nexus-chat-personality";
 
 export function ChatView() {
-  const { chatHistory, sendMessage, clearChat, selectedModel, isLlmActive } = useNexusStore();
+  const { chatHistory, sendMessage, clearChat, selectedModel, isLlmActive, entities } = useNexusStore();
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -89,6 +89,13 @@ export function ChatView() {
               <span className="text-zinc-500 bg-zinc-800/50 px-1.5 py-0.5 rounded font-mono">skill:{personality}</span>
               <span className="text-zinc-600">|</span>
               <span className="text-zinc-400">{selectedModel || "No Model Selected"}</span>
+              <span className="text-zinc-600">|</span>
+              <span
+                className="text-zinc-400 bg-zinc-800/50 px-1.5 py-0.5 rounded font-mono"
+                title="Live backend entities injected into the LLM system prompt"
+              >
+                ctx:{entities.length}
+              </span>
             </div>
           </div>
         </div>

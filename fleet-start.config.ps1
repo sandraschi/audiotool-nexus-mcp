@@ -2,12 +2,16 @@
 # Edit ports/backend target here - start.ps1 is fleet-standard.
 @{
     Name         = 'audiotool-nexus-mcp'
-    BackendPort  = 0
-    FrontendPort = 10900
-    HealthPath   = '/'
-    WebRoot      = 'D:\Dev\repos\audiotool-nexus-mcp\webapp'
+    BackendPort  = 11172
+    FrontendPort = 11224
+    HealthPath   = '/api/health'
+    WebRoot      = 'webapp'
     Backend = @{
-        Kind = 'none'
+        Kind          = 'uvicorn'
+        UvicornTarget = 'audiotool_nexus_mcp.server:app'
+        SyncExtras    = @('dev')
+        SyncOnStart   = $true
+        Env           = @{ WEB_PORT = '11172' }
     }
     Frontend = @{
         Kind           = 'vite-npm'

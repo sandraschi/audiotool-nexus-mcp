@@ -4,30 +4,32 @@ This document outlines the technical architecture of the **Audiotool Nexus MCP**
 
 ## 1. System Overview
 
-The project consists of two primary components communicating with the Audiotool NEXUS ecosystem:
+Three components serve the Audiotool NEXUS ecosystem:
 
-1.  **MCP Server (Node.js)**: A headless JSON-RPC interface that exposes Audiotool project operations (devices, cables, parameters) to AI agents.
-2.  **Industrial Dashboard (React)**: A local web interface for visual monitoring and project state inspection.
+1.  **Backend (Python)**: FastMCP + FastAPI on port **11172**. Owns session state and serves both the MCP surface (stdio for agents, streamable HTTP on `/mcp`) and the REST surface (`/api/*`) the dashboard consumes. See `src/audiotool_nexus_mcp/`.
+2.  **Node sidecar**: The original `@audiotool/nexus` bridge (`src/nexus-bridge.ts`, stdio MCP). Retained for **online** live-sync to the Audiotool cloud until PAT-in-Node stabilises upstream.
+3.  **Industrial Dashboard (React)**: Vite webapp on port **11224**. Talks to the Python backend over `/api/*` only - it never fakes a session.
 
 ## 2. The `NexusBridge` Pattern
 
-The core logic is encapsulated in the `NexusBridge` class. It manages the lifecycle of the Audiotool SDK session:
+Session logic lives in the Python `NexusBridge` (`src/audiotool_nexus_mcp/bridge.py`), an offline-first mirror of the JS SDK surface:
 
--   **Online Mode**: Established using a Personal Access Token (PAT) for real-time synchronization with the Audiotool cloud.
--   **Offline Fallback**: If authentication fails or no PAT is provided, the bridge initializes an offline SDK document. This allows for local development and testing without network dependencies.
+-   **Offline mode (default)**: A local in-memory document supports all structural operations (devices, cables, queries) for testing and development. Responses always say so - offline edits never pretend to sync.
+-   **Online mode**: Live cloud sync rides the Node sidecar. When `AUDIOTOOL_PAT` is set the Python bridge reports `has_token: true` and tells the caller exactly that instead of faking it.
 
 ## 3. Tooling & Quality Stack (SOTA 14.1)
 
 This project adheres to the **Industrial Fleet Standards** established in 2026:
 
--   **Quality Engine**: [Biome](https://biomejs.dev/) replaces the legacy ESLint/Prettier stack. It provides sub-millisecond linting and deterministic formatting via a Rust-native toolchain.
--   **Test Framework**: [Vitest](https://vitest.dev/) manages binary-speed test execution.
--   **Mocking Strategy**: The Audiotool SDK is mocked at the module level in unit tests (`tests/mocks/nexus-sdk.ts`) to ensure fast, deterministic verification of bridge logic.
+-   **Quality Engine**: [Biome](https://biomejs.dev/) for the webapp, [Ruff](https://astral.sh/ruff/) for Python.
+-   **Test Framework**: [Vitest](https://vitest.dev/) for the webapp, [pytest](https://pytest.org/) for the Python backend (`tests/`).
+-   **Mocking Strategy**: No undeclared mocks. The Python bridge is genuinely offline-first; the dashboard's mixer/sampler visuals are labelled illustrative ambience, not measurements.
 
 ## 4. Port Configuration
 
 | Port | Service | Protocol |
 | :--- | :--- | :--- |
-| **10900** | Webapp (Vite) | HTTP/WS |
+| **11172** | Backend (FastAPI + MCP HTTP on `/mcp`) | HTTP |
+| **11224** | Webapp (Vite) | HTTP |
 
-The MCP server communicates over standard I/O (stdio) and does not require an open port.
+Agents can also reach the MCP server over stdio (`audiotool-nexus-mcp --mode stdio`). The old 10900 frontend port collided with teleoperator-mcp and is retired.

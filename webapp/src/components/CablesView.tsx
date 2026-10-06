@@ -1,13 +1,14 @@
 import { motion } from "framer-motion";
 import { AlertTriangle, Cable, CheckCircle2, Info, Loader2 } from "lucide-react";
 /**
- * CablesView — create audio routing between device sockets.
+ * CablesView - create audio routing between device sockets.
  */
 import { useState } from "react";
 import { useNexusStore } from "../store";
+import { apiPost } from "../lib/api";
 
 export function CablesView() {
-  const { doc, mode, addLog } = useNexusStore();
+  const { mode, addLog, refreshEntities } = useNexusStore();
 
   const [fromSocket, setFromSocket] = useState("");
   const [toSocket, setToSocket] = useState("");
@@ -16,34 +17,32 @@ export function CablesView() {
 
   async function handleCreate() {
     if (!fromSocket.trim() || !toSocket.trim()) {
-      setMsg("Both from_socket and to_socket are required.");
+      setMsg("Both from and to device IDs are required.");
       setStatus("error");
       return;
     }
-    if (!doc && mode === "online") {
-      setMsg("No active document.");
+    if (mode === "disconnected") {
+      setMsg("Not connected. Connect to a project first.");
       setStatus("error");
       return;
     }
     setStatus("busy");
     setMsg("");
-    try {
-      let cableId = "";
-      await doc.modify((t: unknown) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const cable = (t as any).create("desktopAudioCable", {
-          fromSocket: fromSocket.trim(),
-          toSocket: toSocket.trim(),
-        });
-        cableId = cable?.id ?? cable?.location ?? "unknown";
-      });
+    const res = await apiPost("/api/cables", {
+      from_id: fromSocket.trim(),
+      to_id: toSocket.trim(),
+      label: "",
+    });
+    if (res.success) {
+      const cableId = String(res.created_id ?? "unknown");
       setMsg(`Created cable id=${cableId}`);
       addLog("info", `Created cable: ${fromSocket} → ${toSocket} [id=${cableId}]`);
       setStatus("ok");
       setFromSocket("");
       setToSocket("");
-    } catch (err) {
-      const m = err instanceof Error ? err.message : String(err);
+      await refreshEntities();
+    } else {
+      const m = String(res.message ?? "Create failed");
       setMsg(m);
       addLog("error", `Cable create failed: ${m}`);
       setStatus("error");
@@ -61,13 +60,9 @@ export function CablesView() {
       <div className="flex items-start gap-2 p-3 bg-zinc-900 border border-zinc-800 rounded-lg">
         <Info size={13} className="text-zinc-500 mt-0.5 flex-shrink-0" />
         <p className="text-xs text-zinc-500 leading-relaxed">
-          Socket locations look like{" "}
-          <code className="text-zinc-400 mono">entities/abc123/fields/audioOutput</code>. Get them
-          from the Project view entity inspector — look in the{" "}
-          <code className="mono text-zinc-400">fields</code> object for keys like{" "}
-          <code className="mono text-zinc-400">audioOutput</code>,{" "}
-          <code className="mono text-zinc-400">audioInput</code>,
-          <code className="mono text-zinc-400">masterOutput</code>.
+          Patch cables between two device entity IDs. Get them from the Project view
+          entity list or the Devices view - they look like{" "}
+          <code className="text-zinc-400 mono">nexus/heisenberg/ab12cd34</code>.
         </p>
       </div>
 
@@ -78,12 +73,12 @@ export function CablesView() {
         </h2>
 
         <div>
-          <label className="text-xs text-zinc-500 block mb-1.5">From Socket (output)</label>
+          <label className="text-xs text-zinc-500 block mb-1.5">From device ID (output)</label>
           <input
             type="text"
             value={fromSocket}
             onChange={(e) => setFromSocket(e.target.value)}
-            placeholder="entities/abc.../fields/audioOutput"
+            placeholder="nexus/heisenberg/ab12cd34"
             className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm
               text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-500 mono"
           />
@@ -97,12 +92,12 @@ export function CablesView() {
         </div>
 
         <div>
-          <label className="text-xs text-zinc-500 block mb-1.5">To Socket (input)</label>
+          <label className="text-xs text-zinc-500 block mb-1.5">To device ID (input)</label>
           <input
             type="text"
             value={toSocket}
             onChange={(e) => setToSocket(e.target.value)}
-            placeholder="entities/def.../fields/audioInput"
+            placeholder="nexus/stompboxDelay/ef56gh78"
             className="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm
               text-zinc-100 placeholder-zinc-600 focus:outline-none focus:border-amber-500 mono"
           />
@@ -140,7 +135,7 @@ export function CablesView() {
         </button>
 
         {mode === "offline" && (
-          <p className="text-xs text-zinc-600">Offline mode — cable is local only.</p>
+          <p className="text-xs text-zinc-600">Offline mode - cable is local only.</p>
         )}
       </div>
     </div>

@@ -5,13 +5,17 @@ import { useNexusStore } from "../store";
 export function MixerView() {
   const { entities } = useNexusStore();
 
-  // High-level heuristic: find anything that looks like a sound source or effect
-  const tracks = entities.filter(
-    (e) =>
-      e.type?.toLowerCase().includes("device") ||
-      e.type?.toLowerCase().includes("synth") ||
-      e.type?.toLowerCase().includes("effect"),
-  );
+  // Device types rendered as mixer channels (backend entity types).
+  const DEVICE_TYPES = new Set([
+    "heisenberg",
+    "pulverisateur",
+    "bassline",
+    "tonematrix",
+    "stompboxDelay",
+    "stompboxReverb",
+    "stompboxDistortion",
+  ]);
+  const tracks = entities.filter((e) => DEVICE_TYPES.has(e.type));
 
   return (
     <div className="space-y-8 h-full flex flex-col">

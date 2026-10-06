@@ -7,11 +7,44 @@ import {
   Play,
   Rewind,
   Square,
-  Upload,
   Waves,
 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useNexusStore } from "../store";
+
+/** FNV-1a hash - deterministic per-device seed so the visual is stable, not random. */
+function hashStr(s: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
 
 export function SamplerView() {
+  const { entities, updateDeviceParam } = useNexusStore();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Live sampler sources: every non-cable entity from the backend.
+  const sources = useMemo(
+    () => entities.filter((e) => e.type !== "desktopAudioCable"),
+    [entities],
+  );
+  const selected = sources.find((s) => s.id === selectedId) ?? sources[0] ?? null;
+  const seed = hashStr(selected?.id ?? "nexus-empty");
+  // Deterministic pseudo-random bars from the seed (illustrative visual, not audio data).
+  const bar = (i: number) => {
+    const x = Math.sin(seed + i * 12.9898) * 43758.5453;
+    return x - Math.floor(x);
+  };
+  const numericFields = useMemo(
+    () =>
+      Object.entries(selected?.fields ?? {}).filter(
+        (entry): entry is [string, number] => typeof entry[1] === "number",
+      ),
+    [selected],
+  );
   return (
     <div className="h-full flex gap-6">
       <div className="flex-1 flex flex-col space-y-6">
@@ -29,18 +62,18 @@ export function SamplerView() {
         <div className="glass-panel flex-1 relative overflow-hidden flex flex-col p-6 space-y-6">
           <div className="absolute top-0 right-0 p-4 flex gap-2">
             <div className="px-3 py-1 rounded bg-amber-500 text-zinc-950 text-[10px] font-bold uppercase tracking-widest">
-              Live Buffer
+              {sources.length} live sources
             </div>
             <div className="px-3 py-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 text-[10px] font-bold uppercase tracking-widest">
-              48kHz / 24bit
+              {selected ? selected.type : "no source"}
             </div>
           </div>
 
           <div className="flex-1 bg-zinc-950/80 rounded-2xl border border-zinc-900 relative overflow-hidden group">
-            {/* Waveform Visualization Mock */}
+            {/* Illustrative visual keyed off the selected device id - not audio data */}
             <div className="absolute inset-0 flex items-center justify-center p-8 gap-1">
               {[...Array(120)].map((_, i) => {
-                const height = Math.abs(Math.sin(i * 0.1) * 60) + Math.abs(Math.cos(i * 0.05) * 40);
+                const height = 4 + bar(i) * 80;
                 return (
                   <motion.div
                     key={i}
@@ -62,23 +95,44 @@ export function SamplerView() {
             </div>
 
             <div className="absolute bottom-4 left-4 right-4 flex justify-between">
-              <span className="text-[10px] font-mono text-zinc-700">00:00.000</span>
-              <span className="text-[10px] font-mono text-zinc-700">00:12.450</span>
+              <span className="text-[10px] font-mono text-zinc-700">
+                {selected ? selected.id : "connect a project to load sources"}
+              </span>
+              <span className="text-[10px] font-mono text-zinc-700">
+                {selected
+                  ? String(selected.fields.displayName ?? selected.type)
+                  : "no selection"}
+              </span>
             </div>
           </div>
 
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <button className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white transition-all">
+            <div
+              className="flex items-center gap-2 opacity-50"
+              title="No audio engine in the webapp - open the project in Audiotool to play"
+            >
+              <button
+                disabled
+                className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 cursor-not-allowed"
+              >
                 <Rewind size={20} />
               </button>
-              <button className="w-16 h-16 rounded-2xl bg-amber-500 shadow-[0_0_30px_rgba(245,158,11,0.2)] flex items-center justify-center text-zinc-950 hover:bg-amber-400 transition-all">
+              <button
+                disabled
+                className="w-16 h-16 rounded-2xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-500 cursor-not-allowed"
+              >
                 <Play size={28} fill="currentColor" />
               </button>
-              <button className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white transition-all">
+              <button
+                disabled
+                className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 cursor-not-allowed"
+              >
                 <Square size={20} fill="currentColor" />
               </button>
-              <button className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white transition-all">
+              <button
+                disabled
+                className="w-12 h-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 cursor-not-allowed"
+              >
                 <FastForward size={20} />
               </button>
             </div>
@@ -86,31 +140,48 @@ export function SamplerView() {
             <div className="flex gap-4">
               <div className="text-right">
                 <span className="text-[10px] text-zinc-600 block uppercase font-bold mb-1">
-                  Pitch Shift
+                  Selected
                 </span>
-                <span className="text-zinc-100 font-mono text-xl">+2.5 st</span>
+                <span className="text-zinc-100 font-mono text-xl">
+                  {selected ? selected.type : "-"}
+                </span>
               </div>
               <div className="text-right">
                 <span className="text-[10px] text-zinc-600 block uppercase font-bold mb-1">
-                  Sample Rate
+                  Sources
                 </span>
-                <span className="text-zinc-100 font-mono text-xl">48.0 Khz</span>
+                <span className="text-zinc-100 font-mono text-xl">{sources.length}</span>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Quick Parameters */}
+        {/* Live numeric params of the selected device - edits hit the backend */}
         <div className="grid grid-cols-4 gap-4">
-          {["Attack", "Decay", "Sustain", "Release"].map((param) => (
-            <div key={param} className="glass-panel p-4 space-y-3">
-              <span className="text-[10px] uppercase font-bold text-zinc-600 block">{param}</span>
-              <div className="h-1 bg-zinc-900 rounded-full overflow-hidden">
-                <div className="h-full bg-amber-500/50 w-3/4 rounded-full" />
-              </div>
-              <span className="text-xs text-zinc-400 font-mono">
-                {Math.floor(Math.random() * 100)} ms
+          {numericFields.length === 0 && (
+            <div className="col-span-4 glass-panel p-4 text-xs text-zinc-600">
+              {selected
+                ? "Selected device has no numeric params."
+                : "Connect a project - device params appear here."}
+            </div>
+          )}
+          {numericFields.slice(0, 4).map(([name, value]) => (
+            <div key={name} className="glass-panel p-4 space-y-3">
+              <span className="text-[10px] uppercase font-bold text-zinc-600 block truncate">
+                {name}
               </span>
+              <input
+                type="number"
+                step="any"
+                value={value}
+                onChange={(e) => {
+                  if (!selected) return;
+                  const v = Number(e.target.value);
+                  if (!Number.isNaN(v)) void updateDeviceParam(selected.id, name, v);
+                }}
+                className="w-full bg-zinc-950 border border-zinc-800 rounded-md px-2 py-1 text-xs text-zinc-200 font-mono focus:outline-none focus:border-amber-500"
+              />
+              <span className="text-xs text-zinc-400 font-mono">{String(value)}</span>
             </div>
           ))}
         </div>
@@ -122,24 +193,25 @@ export function SamplerView() {
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-zinc-200 flex items-center gap-2">
               <FolderOpen size={16} className="text-amber-500" />
-              Sample Library
+              Sources ({sources.length})
             </h2>
-            <button className="p-2 hover:bg-white/5 rounded-lg transition-all">
-              <Upload size={16} className="text-zinc-500" />
-            </button>
           </div>
 
           <div className="flex-1 overflow-y-auto space-y-2 scrollbar-none">
-            {[
-              { name: "kick_analog_01.wav", size: "256 KB", type: "Percussion" },
-              { name: "snare_tight_808.wav", size: "412 KB", type: "Percussion" },
-              { name: "ambient_pad_c3.mp3", size: "2.4 MB", type: "Synth" },
-              { name: "vocal_chop_nexus.wav", size: "890 KB", type: "Vocal" },
-              { name: "bass_sub_glitch.wav", size: "1.2 MB", type: "Bass" },
-            ].map((sample, i) => (
+            {sources.length === 0 && (
+              <p className="text-xs text-zinc-600 p-3">
+                No sources yet - connect a project and create devices.
+              </p>
+            )}
+            {sources.map((s) => (
               <div
-                key={i}
-                className="group p-3 rounded-xl border border-transparent hover:border-white/5 hover:bg-white/[0.02] transition-all flex items-center justify-between cursor-pointer"
+                key={s.id}
+                onClick={() => setSelectedId(s.id)}
+                className={`group p-3 rounded-xl border transition-all flex items-center justify-between cursor-pointer ${
+                  selected?.id === s.id
+                    ? "border-amber-500/30 bg-amber-500/5"
+                    : "border-transparent hover:border-white/5 hover:bg-white/[0.02]"
+                }`}
               >
                 <div className="flex items-center gap-3">
                   <Waves
@@ -148,9 +220,9 @@ export function SamplerView() {
                   />
                   <div>
                     <p className="text-[12px] font-medium text-zinc-400 group-hover:text-zinc-100 transition-colors truncate w-32">
-                      {sample.name}
+                      {String(s.fields.displayName ?? s.id)}
                     </p>
-                    <p className="text-[10px] text-zinc-600 font-bold uppercase">{sample.type}</p>
+                    <p className="text-[10px] text-zinc-600 font-bold uppercase">{s.type}</p>
                   </div>
                 </div>
                 <MoreVertical
@@ -164,12 +236,9 @@ export function SamplerView() {
           <div className="pt-6 border-t border-zinc-800/50 space-y-3">
             <div className="flex justify-between items-center px-1">
               <span className="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">
-                Disk Usage
+                Backend entities
               </span>
-              <span className="text-[10px] text-zinc-500 font-mono">1.2 GB / 256 GB</span>
-            </div>
-            <div className="h-1.5 bg-zinc-950 rounded-full overflow-hidden">
-              <div className="h-full bg-zinc-800 w-[15%]" />
+              <span className="text-[10px] text-zinc-500 font-mono">{entities.length}</span>
             </div>
           </div>
         </div>

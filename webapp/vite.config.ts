@@ -1,17 +1,17 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Ports from WEBAPP_PORTS.md — next available pair: 10900 / 10901
+// Ports from WEBAPP_PORTS.md - frontend 11224 (10900 collides with teleoperator-mcp)
 export default defineConfig({
   plugins: [react()],
   server: {
     host: "0.0.0.0",
     allowedHosts: ['goliath'],
-    port: 10900,
+    port: 11224,
     strictPort: true,
   },
   preview: {
-    port: 10900,
+    port: 11224,
     strictPort: true,
   },
 });

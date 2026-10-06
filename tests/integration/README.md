@@ -16,4 +16,4 @@
 npm run test
 ```
 
-If either variable is missing, the Nexus PAT tests **skip** (so CI without secrets stays green). If both are set, the test **fails** unless `nexus_connect` returns **`mode: "online"`** — i.e. the SDK actually established a synced session.
+If either variable is missing, the Nexus PAT tests **skip** (so CI without secrets stays green). If both are set, the test **fails** unless `nexus_connect` returns **`mode: "online"`** - i.e. the SDK actually established a synced session.

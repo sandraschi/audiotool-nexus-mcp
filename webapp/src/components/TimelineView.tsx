@@ -2,7 +2,7 @@ import { Ticks } from "@audiotool/nexus/utils";
 import { motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Info, Loader2, PlusCircle } from "lucide-react";
 /**
- * TimelineView — create note tracks and note regions.
+ * TimelineView - create note tracks and note regions.
  */
 import { useState } from "react";
 import { useNexusStore } from "../store";
@@ -10,14 +10,14 @@ import { useNexusStore } from "../store";
 const SEMIBREVE = Ticks.SemiBreve;
 
 export function TimelineView() {
-  const { doc, mode, addLog } = useNexusStore();
+  const { mode, addLog } = useNexusStore();
 
-  // Note track form
+  // Note track form (device/track-order inputs are kept for the future bridge;
+  // timeline writes currently ride the MCP timeline tools, see handlers below)
   const [deviceId, setDeviceId] = useState("");
   const [trackOrder, setTrackOrder] = useState(0);
   const [trackStatus, setTrackStatus] = useState<"idle" | "busy" | "ok" | "error">("idle");
   const [trackMsg, setTrackMsg] = useState("");
-  const [lastTrackId, setLastTrackId] = useState("");
 
   // Note region form
   const [trackId, setTrackId] = useState("");
@@ -27,39 +27,24 @@ export function TimelineView() {
   const [regionMsg, setRegionMsg] = useState("");
 
   async function handleCreateTrack() {
-    if (!doc && mode === "online") {
-      setTrackMsg("No doc");
+    if (mode === "disconnected") {
+      setTrackMsg("Not connected. Connect to a project first.");
       setTrackStatus("error");
       return;
     }
+    // noteTrack writes are not bridged to /api yet - the Python mirror covers
+    // devices and cables; tracks/regions still ride the Node MCP timeline tools.
     setTrackStatus("busy");
     setTrackMsg("");
-    try {
-      let createdId = "";
-      await doc.modify((t: unknown) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const track = (t as any).create("noteTrack", {
-          orderAmongTracks: trackOrder,
-          player: deviceId.trim(),
-        });
-        createdId = track?.id ?? track?.location ?? "unknown";
-      });
-      setLastTrackId(createdId);
-      setTrackId(createdId);
-      setTrackMsg(`Created noteTrack id=${createdId}`);
-      addLog("info", `Created noteTrack: ${createdId}`);
-      setTrackStatus("ok");
-    } catch (err) {
-      const m = err instanceof Error ? err.message : String(err);
-      setTrackMsg(m);
-      addLog("error", m);
-      setTrackStatus("error");
-    }
+    const msg = "Note tracks are not bridged to the webapp yet - use the MCP timeline tools.";
+    setTrackMsg(msg);
+    addLog("warn", msg);
+    setTrackStatus("error");
   }
 
   async function handleCreateRegion() {
-    if (!doc && mode === "online") {
-      setRegionMsg("No doc");
+    if (mode === "disconnected") {
+      setRegionMsg("Not connected. Connect to a project first.");
       setRegionStatus("error");
       return;
     }
@@ -68,31 +53,16 @@ export function TimelineView() {
       setRegionStatus("error");
       return;
     }
-    setRegionStatus("busy");
-    setRegionMsg("");
     const posTicks = Math.round(positionBars * SEMIBREVE);
     const durTicks = Math.round(durationBars * SEMIBREVE);
-    try {
-      let createdId = "";
-      await doc.modify((t: unknown) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const region = (t as any).create("noteRegion", {
-          track: trackId.trim(),
-          region: { positionTicks: posTicks, durationTicks: durTicks },
-        });
-        createdId = region?.id ?? region?.location ?? "unknown";
-      });
-      setRegionMsg(
-        `Created noteRegion id=${createdId} at bar ${positionBars}, dur ${durationBars} bars`,
-      );
-      addLog("info", `Created noteRegion: ${createdId}`);
-      setRegionStatus("ok");
-    } catch (err) {
-      const m = err instanceof Error ? err.message : String(err);
-      setRegionMsg(m);
-      addLog("error", m);
-      setRegionStatus("error");
-    }
+    void posTicks;
+    void durTicks;
+    setRegionStatus("busy");
+    setRegionMsg("");
+    const msg = "Note regions are not bridged to the webapp yet - use the MCP timeline tools.";
+    setRegionMsg(msg);
+    addLog("warn", msg);
+    setRegionStatus("error");
   }
 
   function StatusMsg({ status, msg }: { status: string; msg: string }) {
@@ -179,13 +149,6 @@ export function TimelineView() {
           )}
           {trackStatus === "busy" ? "Creating..." : "Create Note Track"}
         </button>
-
-        {lastTrackId && (
-          <p className="text-xs text-zinc-600 mono">
-            Last created track id: <span className="text-zinc-400">{lastTrackId}</span> (auto-filled
-            below)
-          </p>
-        )}
       </div>
 
       {/* Note Region form */}
@@ -230,7 +193,7 @@ export function TimelineView() {
         </div>
 
         <p className="text-xs text-zinc-600 mono">
-          → positionTicks: {Math.round(positionBars * SEMIBREVE).toLocaleString()} · durationTicks:{" "}
+          → positionTicks: {Math.round(positionBars * SEMIBREVE).toLocaleString()} | durationTicks:{" "}
           {Math.round(durationBars * SEMIBREVE).toLocaleString()}
         </p>
 

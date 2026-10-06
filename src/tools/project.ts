@@ -1,5 +1,5 @@
 /**
- * Project tools — connect, disconnect, inspect a Nexus project.
+ * Project tools - connect, disconnect, inspect a Nexus project.
  */
 
 import type { NexusBridge } from "../nexus-bridge.js";
@@ -24,7 +24,7 @@ export function registerProjectTools(bridge: NexusBridge): McpTool[] {
           has_token: bridge.hasToken(),
           session: session ?? null,
           note: bridge.hasToken()
-            ? "PAT found — online connection will be attempted on nexus_connect."
+            ? "PAT found - online connection will be attempted on nexus_connect."
             : "No AUDIOTOOL_PAT env var set. Sessions run in offline mode (no sync to Audiotool backend). " +
               "Set AUDIOTOOL_PAT in Claude Desktop config env to enable online mode.",
         };
@@ -62,7 +62,7 @@ export function registerProjectTools(bridge: NexusBridge): McpTool[] {
             session.mode === "online"
               ? `Connected online to ${projectUrl}`
               : "Connected in OFFLINE mode (no AUDIOTOOL_PAT). " +
-                "Document is local only — changes will NOT sync to Audiotool. " +
+                "Document is local only - changes will NOT sync to Audiotool. " +
                 "Set AUDIOTOOL_PAT env var and reconnect for live sync.",
         };
       },
@@ -125,7 +125,7 @@ export function registerProjectTools(bridge: NexusBridge): McpTool[] {
           entity_counts: entityCounts,
           known_entity_types: knownTypes,
           sdk_version: "0.0.12",
-          sdk_stability: "v0.0.x — open beta, expect breaking changes",
+          sdk_stability: "v0.0.x - open beta, expect breaking changes",
         };
       },
     },

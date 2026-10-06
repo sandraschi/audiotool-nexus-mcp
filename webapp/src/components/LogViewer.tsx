@@ -58,7 +58,7 @@ export function LogViewer() {
                     ${log.level === "error" ? "text-red-400" : log.level === "warn" ? "text-amber-300" : "text-zinc-400"}`}
                 >
                   <span className="text-zinc-700 flex-shrink-0 w-20">
-                    [{log.timestamp.toLocaleTimeString()}]
+                    [{new Date(log.ts).toLocaleTimeString()}]
                   </span>
                   <span className="font-bold flex-shrink-0 w-12 uppercase tracking-tighter">
                     {log.level === "error" && <ShieldAlert size={12} className="inline mr-1" />}
@@ -66,7 +66,7 @@ export function LogViewer() {
                     {log.level === "info" && <Info size={12} className="inline mr-1" />}
                     {log.level}
                   </span>
-                  <span className="flex-1">{log.message}</span>
+                  <span className="flex-1">{log.msg}</span>
                 </motion.div>
               ))}
             </AnimatePresence>

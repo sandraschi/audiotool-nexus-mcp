@@ -1,5 +1,5 @@
 /**
- * Timeline tools — create note tracks and note regions.
+ * Timeline tools - create note tracks and note regions.
  *
  * Musical time uses ticks (SDK docs: Beat=3840, SemiBreve=15360, SemiQuaver=960).
  * 1 bar (4/4) = SemiBreve.

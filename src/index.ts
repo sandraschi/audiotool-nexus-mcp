@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * audiotool-nexus-mcp — MCP Server Entry Point
+ * audiotool-nexus-mcp - MCP Server Entry Point
  *
  * Bridges Claude Desktop fleet to Audiotool NEXUS SDK.
  * Transport: stdio (Claude Desktop standard)
@@ -106,7 +106,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
 async function main() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
-  // stderr only — stdout is reserved for MCP JSON-RPC
+  // stderr only - stdout is reserved for MCP JSON-RPC
   process.stderr.write(`[${SERVER_NAME}] v${SERVER_VERSION} started (stdio)\n`);
 }
 

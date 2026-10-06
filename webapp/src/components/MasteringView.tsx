@@ -1,7 +1,26 @@
 import { motion } from "framer-motion";
-import { Activity, Eye, Gauge, Layers, RefreshCcw, ShieldCheck, Zap } from "lucide-react";
+import { Eye, Gauge, Layers, RefreshCcw, ShieldCheck, Zap } from "lucide-react";
+import { useNexusStore } from "../store";
+
+const EFFECT_TYPES = ["stompboxDelay", "stompboxReverb", "stompboxDistortion"];
 
 export function MasteringView() {
+  const { entities, mode, backendOnline, updateDeviceParam, refreshEntities, addLog } =
+    useNexusStore();
+
+  const counts: Record<string, number> = {};
+  for (const e of entities) counts[e.type] = (counts[e.type] ?? 0) + 1;
+  const types = Object.keys(counts).sort();
+  const maxCount = Math.max(1, ...Object.values(counts));
+  const effects = entities.filter((e) => EFFECT_TYPES.includes(e.type));
+  const instruments = entities.filter((e) => !EFFECT_TYPES.includes(e.type));
+  const cables = entities.filter((e) => e.type === "desktopAudioCable");
+
+  async function snapshot() {
+    await refreshEntities();
+    const n = useNexusStore.getState().entities.length;
+    addLog("info", `Mastering snapshot - ${n} entities on the rack`);
+  }
   return (
     <div className="space-y-8 h-full flex flex-col">
       <header className="flex justify-between items-end px-1">
@@ -15,10 +34,20 @@ export function MasteringView() {
           </p>
         </div>
         <div className="flex gap-4">
-          <div className="px-4 py-2 rounded-xl bg-green-500/5 border border-green-500/20 flex items-center gap-3">
-            <ShieldCheck size={16} className="text-green-500" />
-            <span className="text-[10px] font-bold text-green-500 uppercase tracking-widest leading-none">
-              Safe-Peak Active
+          <div
+            className={`px-4 py-2 rounded-xl border flex items-center gap-3 ${
+              backendOnline
+                ? "bg-green-500/5 border-green-500/20"
+                : "bg-zinc-900 border-zinc-800"
+            }`}
+          >
+            <ShieldCheck size={16} className={backendOnline ? "text-green-500" : "text-zinc-600"} />
+            <span
+              className={`text-[10px] font-bold uppercase tracking-widest leading-none ${
+                backendOnline ? "text-green-500" : "text-zinc-600"
+              }`}
+            >
+              {backendOnline ? `Backend live - ${entities.length} entities` : "Backend down"}
             </span>
           </div>
         </div>
@@ -31,38 +60,36 @@ export function MasteringView() {
             <div className="bg-zinc-950/50 border-b border-white/[0.02] p-4 flex justify-between items-center">
               <div className="flex items-center gap-4">
                 <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
-                  Real-time Spectrum
+                  Project Spectrum - live entity distribution
                 </span>
                 <div className="h-4 w-px bg-zinc-800" />
-                <div className="flex gap-2">
-                  <button className="px-2 py-1 rounded bg-amber-500 text-zinc-950 text-[9px] font-bold uppercase tracking-tighter transition-all">
-                    FFT 2048
-                  </button>
-                  <button className="px-2 py-1 rounded bg-zinc-900 border border-zinc-800 text-zinc-500 text-[9px] font-bold uppercase tracking-tighter hover:text-white transition-all">
-                    Smooth
-                  </button>
-                </div>
+                <span className="text-[10px] text-zinc-600 font-mono">
+                  {types.length} types | {entities.length} entities | {mode}
+                </span>
               </div>
               <Eye size={14} className="text-zinc-700" />
             </div>
 
-            <div className="flex-1 relative flex items-end justify-center p-8 gap-1 overflow-hidden">
-              {/* Spectrum Analyzer Visualization Mock */}
-              {[...Array(64)].map((_, i) => {
-                const baseline = Math.sin(i * 0.2) * 20 + 30;
-                const noise = Math.random() * 40;
+            <div className="flex-1 relative flex items-end justify-center p-8 gap-2 overflow-hidden">
+              {/* One bar per entity type, height scales with live count - no audio analysis here */}
+              {types.length === 0 && (
+                <p className="text-xs text-zinc-600 self-center">
+                  No entities yet - connect a project and create devices.
+                </p>
+              )}
+              {types.map((t) => {
+                const h = Math.max(6, Math.round(((counts[t] ?? 0) / maxCount) * 100));
                 return (
-                  <motion.div
-                    key={i}
-                    initial={{ height: baseline }}
-                    animate={{ height: baseline + noise }}
-                    transition={{
-                      repeat: Number.POSITIVE_INFINITY,
-                      repeatType: "reverse",
-                      duration: Math.random() * 0.5 + 0.2,
-                    }}
-                    className="flex-1 rounded-t-sm bg-gradient-to-t from-amber-500/5 via-amber-500/20 to-amber-400"
-                  />
+                  <div key={t} className="flex-1 h-full flex flex-col items-center justify-end gap-1">
+                    <motion.div
+                      initial={{ height: 0 }}
+                      animate={{ height: `${h}%` }}
+                      className="w-full rounded-t-sm bg-gradient-to-t from-amber-500/5 via-amber-500/20 to-amber-400"
+                    />
+                    <span className="text-[9px] text-zinc-600 font-mono truncate max-w-full">
+                      {t} {counts[t]}
+                    </span>
+                  </div>
                 );
               })}
               <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-transparent opacity-60 pointer-events-none" />
@@ -96,9 +123,27 @@ export function MasteringView() {
               </div>
               <div className="space-y-4">
                 {[
-                  { label: "RMS Power", value: "-12.4 dB", percent: 65 },
-                  { label: "Peak Level", value: "-1.2 dB", percent: 88 },
-                  { label: "Dynamic Range", value: "14.2 LU", percent: 45 },
+                  { label: "Devices", value: String(entities.length), percent: 100 },
+                  {
+                    label: "Instruments",
+                    value: String(instruments.length),
+                    percent:
+                      entities.length > 0
+                        ? Math.round((instruments.length / entities.length) * 100)
+                        : 0,
+                  },
+                  {
+                    label: "Effects",
+                    value: String(effects.length),
+                    percent:
+                      entities.length > 0 ? Math.round((effects.length / entities.length) * 100) : 0,
+                  },
+                  {
+                    label: "Cables",
+                    value: String(cables.length),
+                    percent:
+                      entities.length > 0 ? Math.round((cables.length / entities.length) * 100) : 0,
+                  },
                 ].map((metric) => (
                   <div key={metric.label} className="space-y-1.5">
                     <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-tight">
@@ -125,55 +170,67 @@ export function MasteringView() {
             <div className="space-y-6">
               <div className="flex items-center justify-between">
                 <h3 className="text-[10px] font-bold text-zinc-400 uppercase tracking-[0.2em]">
-                  Master Rack
+                  Master Rack - {effects.length} live effects
                 </h3>
-                <RefreshCcw
-                  size={14}
-                  className="text-zinc-700 hover:text-amber-500 transition-colors cursor-pointer"
-                />
+                <button
+                  onClick={() => void refreshEntities()}
+                  title="Refresh from backend"
+                  className="p-1 rounded hover:bg-white/5 transition-colors"
+                >
+                  <RefreshCcw size={14} className="text-zinc-700 hover:text-amber-500 transition-colors cursor-pointer" />
+                </button>
               </div>
 
               <div className="space-y-3">
-                {[
-                  { name: "Linear-Phase EQ", status: "Active", active: true },
-                  { name: "Glue Compressor", status: "Bypassed", active: false },
-                  { name: "Oversampled Limiter", status: "Active", active: true },
-                  { name: "Stereo Imager", status: "Active", active: true },
-                  { name: "Harmonic Exciter", status: "Active", active: true },
-                ].map((fx, i) => (
-                  <div
-                    key={i}
-                    className={`p-4 rounded-xl border transition-all flex items-center justify-between group
-                        ${fx.active ? "bg-amber-500/5 border-amber-500/10" : "bg-zinc-950/20 border-zinc-800/30 grayscale opacity-40"}`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-2 h-2 rounded-full ${fx.active ? "bg-amber-500" : "bg-zinc-700"}`}
-                      />
-                      <span
-                        className={`text-[12px] font-bold ${fx.active ? "text-zinc-100" : "text-zinc-600"}`}
-                      >
-                        {fx.name}
-                      </span>
-                    </div>
-                    <button
-                      className={`text-[9px] uppercase font-bold transition-all px-2 py-1 rounded
-                           ${fx.active ? "text-amber-500 hover:bg-amber-500/10" : "text-zinc-700 hover:text-zinc-500"}`}
+                {effects.length === 0 && (
+                  <p className="text-xs text-zinc-600 p-3">
+                    No effect devices - create a stompbox in Devices.
+                  </p>
+                )}
+                {effects.map((fx) => {
+                  const bypassed = fx.fields.bypass === true;
+                  return (
+                    <div
+                      key={fx.id}
+                      className={`p-4 rounded-xl border transition-all flex items-center justify-between group
+                        ${!bypassed ? "bg-amber-500/5 border-amber-500/10" : "bg-zinc-950/20 border-zinc-800/30 grayscale opacity-40"}`}
                     >
-                      {fx.active ? "Bypass" : "Enable"}
-                    </button>
-                  </div>
-                ))}
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`w-2 h-2 rounded-full ${!bypassed ? "bg-amber-500" : "bg-zinc-700"}`}
+                        />
+                        <div>
+                          <div
+                            className={`text-[12px] font-bold ${!bypassed ? "text-zinc-100" : "text-zinc-600"}`}
+                          >
+                            {String(fx.fields.displayName ?? fx.type)}
+                          </div>
+                          <div className="text-[10px] text-zinc-600 font-mono">{fx.type}</div>
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => void updateDeviceParam(fx.id, "bypass", !bypassed)}
+                        className={`text-[9px] uppercase font-bold transition-all px-2 py-1 rounded
+                           ${!bypassed ? "text-amber-500 hover:bg-amber-500/10" : "text-zinc-700 hover:text-zinc-500"}`}
+                      >
+                        {!bypassed ? "Bypass" : "Enable"}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             </div>
 
             <div className="flex-1 flex flex-col justify-end">
-              <button className="primary-button w-full flex items-center justify-center gap-3 py-4 text-sm">
+              <button
+                onClick={() => void snapshot()}
+                className="primary-button w-full flex items-center justify-center gap-3 py-4 text-sm"
+              >
                 <Zap size={18} fill="currentColor" />
-                Commit Agentic Mastering
+                Snapshot Rack State
               </button>
               <p className="text-[9px] text-zinc-600 text-center mt-3 font-bold uppercase tracking-tight">
-                Powered by Nexus Real-time Analysis Grid
+                Refreshes from backend + logs entity counts
               </p>
             </div>
           </div>

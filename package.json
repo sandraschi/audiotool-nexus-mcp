@@ -1,7 +1,7 @@
 {
   "name": "audiotool-nexus-mcp",
   "version": "0.2.0",
-  "description": "MCP server + webapp for Audiotool NEXUS SDK (beta). Tools wrap the SDK; webapp dashboards include decorative metering—see README.",
+  "description": "MCP server + webapp for Audiotool NEXUS SDK (beta). Tools wrap the SDK; webapp dashboards include decorative metering-see README.",
   "type": "module",
   "scripts": {
     "build": "tsc --project tsconfig.json",

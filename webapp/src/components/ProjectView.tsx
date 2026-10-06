@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import { AlertCircle, ExternalLink, Music2, RefreshCw } from "lucide-react";
 /**
- * ProjectView — live entity overview of the connected project.
+ * ProjectView - live entity overview of the connected project.
  * Queries all known entity types and shows counts + a searchable entity list.
  */
 import { useEffect, useState } from "react";
@@ -34,51 +34,27 @@ const TYPE_COLORS: Record<string, string> = {
 };
 
 export function ProjectView() {
-  const { doc, mode, projectUrl, connectedAt, setEntities, entityFilter, setEntityFilter, addLog } =
+  const { mode, projectUrl, connectedAt, entities, entityFilter, setEntityFilter, addLog, refreshEntities } =
     useNexusStore();
-  const [allEntities, setLocalEntities] = useState<EntityEntry[]>([]);
   const [loading, setLoading] = useState(false);
   const [lastRefresh, setLastRefresh] = useState<string | null>(null);
 
   async function refresh() {
-    if (!doc && mode === "online") return;
+    if (mode === "disconnected") return;
     setLoading(true);
-
-    const collected: EntityEntry[] = [];
-    for (const t of ENTITY_TYPES) {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const results: any[] = doc?.queryEntities?.ofTypes(t)?.get() ?? [];
-        for (const e of results) {
-          const fields: Record<string, unknown> = {};
-          if (e.fields) {
-            for (const [k, v] of Object.entries(e.fields)) {
-              // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              fields[k] = (v as any)?.value ?? v;
-            }
-          }
-          collected.push({
-            type: t,
-            id: e.id ?? e.location ?? "?",
-            fields,
-          });
-        }
-      } catch {
-        // type not present — skip
-      }
-    }
-
-    setLocalEntities(collected);
-    setEntities(collected);
+    await refreshEntities();
+    const count = useNexusStore.getState().entities.length;
     setLastRefresh(new Date().toLocaleTimeString());
-    addLog("info", `Refreshed — ${collected.length} entities found`);
+    addLog("info", `Refreshed - ${count} entities found`);
     setLoading(false);
   }
 
   useEffect(() => {
     if (mode !== "disconnected") refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, mode]);
+  }, [mode]);
+
+  const allEntities: EntityEntry[] = entities;
 
   const counts: Record<string, number> = {};
   for (const e of allEntities) {
@@ -100,8 +76,8 @@ export function ProjectView() {
         <div>
           <h1 className="text-xl font-bold text-zinc-100">Project Overview</h1>
           <p className="text-zinc-500 text-sm mt-0.5">
-            {mode === "online" ? "Live sync" : "Offline document"} · Connected{" "}
-            {connectedAt ? new Date(connectedAt).toLocaleTimeString() : "—"}
+            {mode === "online" ? "Live sync" : "Offline document"} | Connected{" "}
+            {connectedAt ? new Date(connectedAt).toLocaleTimeString() : "-"}
           </p>
         </div>
         <div className="flex gap-2 items-center">
@@ -137,7 +113,7 @@ export function ProjectView() {
         <div className="flex items-center gap-2 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg">
           <AlertCircle size={14} className="text-amber-400" />
           <span className="text-amber-300 text-sm">
-            Offline mode — changes are local only, not synced to Audiotool. Set{" "}
+            Offline mode - changes are local only, not synced to Audiotool. Set{" "}
             <code className="mono text-amber-200">AUDIOTOOL_PAT</code> in Claude Desktop config and
             reconnect for live sync.
           </span>

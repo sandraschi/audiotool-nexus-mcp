@@ -1,5 +1,8 @@
-# audiotool-nexus-mcp — docs index
+# audiotool-nexus-mcp - docs index
 
 | Doc | Purpose |
 |-----|---------|
-| [AUDIOTOOL_AND_NEXUS.md](./AUDIOTOOL_AND_NEXUS.md) | Beta studio + NEXUS; MCP stack; **PAT**; project URL; offline vs online; `.env`; marketplace caveat. |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | System overview (Python backend + Node sidecar + dashboard), ports, quality stack. |
+| [INSTALLATION.md](./INSTALLATION.md) | Prerequisites, install, `.env`/PAT, dev workflow, launcher. |
+| [NEXUS_GUIDE.md](./NEXUS_GUIDE.md) | Audiotool ecosystem, NEXUS SDK, project URLs, offline vs online. |
+
