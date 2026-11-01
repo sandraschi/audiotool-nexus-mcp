@@ -8,3 +8,6 @@ webapp/dist/
 target/
 
 _dashboard/
+
+# added by wip-sweep v1 2026-11-01: generated dirs
+__pycache__/
